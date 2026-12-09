@@ -68,10 +68,10 @@ function maybeNotifyBrowser(status) {
   if (!('Notification' in window) || Notification.permission !== 'granted') return;
   if (status.lowGel && !lastLowAlertNotified) {
     lastLowAlertNotified = true;
-    const title = status.emptyGel ? '🚨 PROTECTA: Depósito vacío' : '⚠️ PROTECTA: Gel por acabarse';
+    const title = status.emptyGel ? 'PROTECTA · Depósito vacío' : 'PROTECTA · Nivel bajo de gel';
     const msg = status.emptyGel
-      ? 'El depósito de gel está vacío (0 ml). Recárgalo pronto.'
-      : `Quedan ${status.currentMl} ml (${status.percentage}%). Es momento de recargar el gel.`;
+      ? 'El depósito de gel se encuentra vacío (0 ml). Se requiere recarga.'
+      : `Nivel restante: ${status.currentMl} ml (${status.percentage}%). Programar recarga.`;
     showLocalNotification(title, msg);
   } else if (!status.lowGel) {
     lastLowAlertNotified = false;
@@ -100,16 +100,14 @@ function renderStatus(status) {
     badge.textContent = 'Vacío';
     badge.className = 'badge danger';
     banner.className = 'alert-banner';
-    el('alertIcon').textContent = '🚨';
-    el('alertTitle').textContent = '¡Depósito de gel vacío!';
-    el('alertMessage').textContent = 'El nivel llegó a 0 ml. Recarga el depósito de 500 ml para seguir promoviendo la higiene.';
+    el('alertTitle').textContent = 'Depósito de gel vacío';
+    el('alertMessage').textContent = 'El nivel llegó a 0 ml. Registra una recarga de 500 ml para restablecer el servicio.';
   } else if (status.lowGel) {
     badge.textContent = 'Nivel bajo';
     badge.className = 'badge warn';
     banner.className = 'alert-banner warning';
-    el('alertIcon').textContent = '⚠️';
-    el('alertTitle').textContent = '¡Gel antibacterial por acabarse!';
-    el('alertMessage').textContent = `Quedan ${status.currentMl} ml (${status.percentage}%, aprox. ${status.remainingDoses} usos).`;
+    el('alertTitle').textContent = 'Nivel bajo de gel antibacterial';
+    el('alertMessage').textContent = `Restan ${status.currentMl} ml (${status.percentage}%, aprox. ${status.remainingDoses} dosificaciones).`;
   } else {
     badge.textContent = 'Óptimo';
     badge.className = 'badge';
@@ -296,13 +294,13 @@ el('notifyPermBtn').addEventListener('click', async () => {
           body: JSON.stringify(sub),
         });
         await fetch('/api/push-test', { method: 'POST' });
-        btn.textContent = 'Avisos push activos ✓';
+        btn.textContent = 'Notificaciones activas';
         return;
       }
     }
 
-    await showLocalNotification('🔔 PROTECTA: Avisos activos', 'Recibirás alertas cuando el gel esté por acabarse.');
-    btn.textContent = 'Avisos activos ✓';
+    await showLocalNotification('PROTECTA · Notificaciones activadas', 'Recibirás alertas cuando el nivel de gel sea bajo.');
+    btn.textContent = 'Notificaciones activas';
   } catch (err) {
     console.error(err);
     btn.textContent = 'Reintentar avisos';
@@ -326,7 +324,7 @@ el('configForm').addEventListener('submit', async (e) => {
   });
 
   if (res.ok) {
-    el('saveFeedback').textContent = 'Configuración guardada ✓';
+    el('saveFeedback').textContent = 'Configuración guardada';
     setTimeout(() => {
       el('saveFeedback').textContent = '';
     }, 3000);

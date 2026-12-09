@@ -40,7 +40,7 @@ self.addEventListener('fetch', (event) => {
 
 self.addEventListener('push', (event) => {
   let data = {
-    title: '⚠️ PROTECTA: Alerta de gel',
+    title: 'PROTECTA · Alerta de nivel de gel',
     body: 'Revisa el nivel del depósito de gel.',
     url: '/',
   };
