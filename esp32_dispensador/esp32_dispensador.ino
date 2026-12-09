@@ -10,7 +10,7 @@ const char* password = "Eiinrt365C";
 
 // Reemplaza por tu URL de Vercel (ejemplo: "https://tu-proyecto.vercel.app/api/dispense")
 // o por tu IP local si pruebas en casa (ejemplo: "http://192.168.1.50:3000/api/dispense")
-const char* serverUrl = "https://TU-PROYECTO.vercel.app/api/dispense";
+const char* serverUrl = "https://cecytec.vercel.app/api/dispense";
 const char* deviceId = "dispensador-escuela-1";
 
 // ============================================================
