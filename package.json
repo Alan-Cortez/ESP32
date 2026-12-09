@@ -1,0 +1,15 @@
+{
+  "name": "dispensador-gel-esp32",
+  "version": "1.0.0",
+  "description": "Sistema web y base de datos para dispensador automático de gel antibacterial con ESP32 (Grupo 502 - Plantel Allende, Coahuila)",
+  "main": "server.js",
+  "scripts": {
+    "start": "node --env-file-if-exists=.env server.js"
+  },
+  "engines": {
+    "node": ">=22.5.0"
+  },
+  "dependencies": {
+    "@libsql/client": "^0.18.0"
+  }
+}

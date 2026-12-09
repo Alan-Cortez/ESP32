@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Dispensador Automático de Gel · Grupo 502</title>
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <div class="brand-icon" aria-hidden="true">🧴</div>
+        <div>
+          <h1>Dispensador Automático de Gel Antibacterial</h1>
+          <p class="subtitle">Proyecto de Higiene Escolar · Grupo 502 · Plantel Allende, Coahuila</p>
+        </div>
+      </div>
+      <div class="connection-pill" id="connectionPill">
+        <span class="dot"></span>
+        <span id="connectionText">Conectado</span>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- Banner de alerta cuando el gel está por acabarse -->
+    <section id="alertBanner" class="alert-banner hidden" role="alert">
+      <div class="alert-content">
+        <span class="alert-icon" id="alertIcon">⚠️</span>
+        <div>
+          <strong id="alertTitle">¡Gel antibacterial por acabarse!</strong>
+          <p id="alertMessage">Queda menos del umbral configurado. Recarga el depósito pronto para no interrumpir el hábito de higiene.</p>
+        </div>
+      </div>
+      <button class="btn btn-light" id="bannerRefillBtn">Registrar recarga</button>
+    </section>
+
+    <!-- Resumen principal: Depósito + KPIs -->
+    <section class="grid-main">
+      <article class="card tank-card">
+        <div class="card-header">
+          <h2>Nivel del Depósito</h2>
+          <span class="badge" id="tankBadge">Óptimo</span>
+        </div>
+
+        <div class="tank-visual-wrap">
+          <div class="tank-bottle" aria-label="Nivel visual del depósito de gel">
+            <div class="tank-cap"></div>
+            <div class="tank-body">
+              <div class="tank-fill" id="tankFill" style="height: 100%"></div>
+              <div class="tank-percent" id="tankPercent">100%</div>
+            </div>
+          </div>
+
+          <div class="tank-details">
+            <div class="tank-metric">
+              <span class="label">Volumen actual</span>
+              <strong class="value" id="currentMlValue">500.0 ml</strong>
+              <span class="hint">de <span id="capacityMlValue">500</span> ml totales</span>
+            </div>
+            <div class="tank-metric">
+              <span class="label">Activaciones restantes</span>
+              <strong class="value" id="remainingDosesValue">250</strong>
+              <span class="hint">aprox. <span id="doseMlValue">2</span> ml por uso</span>
+            </div>
+            <div class="tank-actions">
+              <button class="btn btn-primary" id="simulateBtn">Simular activación</button>
+              <button class="btn btn-secondary" id="refillBtn">Recargar depósito</button>
+            </div>
+          </div>
+        </div>
+      </article>
+
+      <div class="kpi-grid">
+        <article class="card kpi-card">
+          <span class="kpi-label">Activaciones hoy</span>
+          <strong class="kpi-value" id="todayDispensesValue">0</strong>
+          <span class="kpi-sub"><span id="todayMlValue">0</span> ml dispensados hoy</span>
+        </article>
+
+        <article class="card kpi-card">
+          <span class="kpi-label">Total histórico</span>
+          <strong class="kpi-value" id="totalDispensesValue">0</strong>
+          <span class="kpi-sub">usos registrados en base de datos</span>
+        </article>
+
+        <article class="card kpi-card">
+          <span class="kpi-label">Gel total ahorrado/usado</span>
+          <strong class="kpi-value" id="totalMlValue">0 ml</strong>
+          <span class="kpi-sub">dosificación controlada sin contacto</span>
+        </article>
+
+        <article class="card kpi-card">
+          <span class="kpi-label">Última actividad</span>
+          <strong class="kpi-value kpi-small" id="lastEventValue">Sin registros</strong>
+          <span class="kpi-sub" id="lastEventSub">Esperando señal del ESP32</span>
+        </article>
+      </div>
+    </section>
+
+    <!-- Gráfica de uso + Conexión ESP32 / Configuración -->
+    <section class="grid-secondary">
+      <article class="card">
+        <div class="card-header">
+          <h2>Uso en los últimos 7 días</h2>
+          <span class="hint">Meta escolar: fomentar el hábito diario (40% → 90%)</span>
+        </div>
+        <div class="chart-container" id="dailyChart">
+          <p class="empty-state">Aún no hay datos suficientes para mostrar la gráfica.</p>
+        </div>
+      </article>
+
+      <article class="card">
+        <div class="card-header">
+          <h2>Configuración y Alertas</h2>
+          <span class="badge badge-neutral" id="discordStatusBadge">Discord: No configurado</span>
+        </div>
+        <form id="configForm" class="config-form">
+          <div class="form-row">
+            <label>
+              Capacidad del depósito (ml)
+              <input type="number" id="cfgCapacity" min="50" step="10" required />
+            </label>
+            <label>
+              Gel por activación (ml)
+              <input type="number" id="cfgDose" min="0.5" step="0.5" required />
+            </label>
+          </div>
+          <div class="form-row">
+            <label>
+              Alerta de nivel bajo (ml)
+              <input type="number" id="cfgThreshold" min="0" step="5" required />
+            </label>
+            <label>
+              Notificaciones del navegador
+              <button type="button" class="btn btn-outline" id="notifyPermBtn">Activar avisos</button>
+            </label>
+          </div>
+          <label>
+            Webhook de Discord (opcional, envía aviso cuando el gel esté bajo)
+            <input type="url" id="cfgDiscord" placeholder="https://discord.com/api/webhooks/..." />
+          </label>
+          <div class="form-footer">
+            <span class="save-feedback" id="saveFeedback"></span>
+            <button type="submit" class="btn btn-primary">Guardar configuración</button>
+          </div>
+        </form>
+
+        <div class="esp-box">
+          <h3>Endpoint para tu ESP32 (red local)</h3>
+          <p class="hint">Copia una de estas direcciones en tu código de Arduino para enviar cada activación:</p>
+          <ul id="localUrlsList" class="url-list"></ul>
+        </div>
+      </article>
+    </section>
+
+    <!-- Tabla de historial (Base de datos) -->
+    <section class="card">
+      <div class="card-header">
+        <h2>Base de Datos · Registro de Activaciones y Recargas</h2>
+        <span class="hint">Actualización automática cada 3 s</span>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>Fecha y hora</th>
+              <th>Evento</th>
+              <th>Dispositivo</th>
+              <th>Distancia (HC-SR04)</th>
+              <th>Cantidad</th>
+              <th>Nivel restante</th>
+            </tr>
+          </thead>
+          <tbody id="historyTableBody">
+            <tr>
+              <td colspan="7" class="empty-state">Cargando registros...</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <script src="/app.js"></script>
+</body>
+</html>
