@@ -3,22 +3,41 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Dispensador Automático de Gel · Grupo 502</title>
+  <title>PROTECTA · Dispensador Automático de Gel</title>
+
+  <!-- PWA / App instalable -->
+  <link rel="manifest" href="/manifest.webmanifest" />
+  <meta name="theme-color" content="#0B2D5B" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="PROTECTA" />
+  <link rel="icon" type="image/svg+xml" href="/logo.svg" />
+  <link rel="apple-touch-icon" href="/icons/icon-192.png" />
+
   <link rel="stylesheet" href="/styles.css" />
 </head>
 <body>
   <header class="topbar">
     <div class="topbar-inner">
       <div class="brand">
-        <div class="brand-icon" aria-hidden="true">🧴</div>
+        <img src="/logo.svg" alt="Logo PROTECTA" class="brand-logo" />
         <div>
-          <h1>Dispensador Automático de Gel Antibacterial</h1>
-          <p class="subtitle">Proyecto de Higiene Escolar · Grupo 502 · Plantel Allende, Coahuila</p>
+          <div class="brand-title-row">
+            <h1>PROTEC<span class="accent-ta">TA</span></h1>
+            <span class="group-tag">Grupo 502 · Allende, Coahuila</span>
+          </div>
+          <p class="subtitle">Higiene Inteligente, Bienestar para Todos</p>
         </div>
       </div>
-      <div class="connection-pill" id="connectionPill">
-        <span class="dot"></span>
-        <span id="connectionText">Conectado</span>
+
+      <div class="topbar-actions">
+        <button id="installAppBtn" class="btn btn-install hidden" type="button">
+          📲 Instalar App
+        </button>
+        <div class="connection-pill" id="connectionPill">
+          <span class="dot"></span>
+          <span id="connectionText">Conectado</span>
+        </div>
       </div>
     </div>
   </header>
@@ -86,7 +105,7 @@
         </article>
 
         <article class="card kpi-card">
-          <span class="kpi-label">Gel total ahorrado/usado</span>
+          <span class="kpi-label">Gel total dispensado</span>
           <strong class="kpi-value" id="totalMlValue">0 ml</strong>
           <span class="kpi-sub">dosificación controlada sin contacto</span>
         </article>
@@ -99,12 +118,12 @@
       </div>
     </section>
 
-    <!-- Gráfica de uso + Conexión ESP32 / Configuración -->
+    <!-- Gráfica de uso + Configuración -->
     <section class="grid-secondary">
       <article class="card">
         <div class="card-header">
           <h2>Uso en los últimos 7 días</h2>
-          <span class="hint">Meta escolar: fomentar el hábito diario (40% → 90%)</span>
+          <span class="hint">Meta escolar: hábito diario (40% → 90%)</span>
         </div>
         <div class="chart-container" id="dailyChart">
           <p class="empty-state">Aún no hay datos suficientes para mostrar la gráfica.</p>
@@ -113,8 +132,8 @@
 
       <article class="card">
         <div class="card-header">
-          <h2>Configuración y Alertas</h2>
-          <span class="badge badge-neutral" id="discordStatusBadge">Discord: No configurado</span>
+          <h2>Configuración del Dispensador</h2>
+          <span class="badge" id="dbModeBadge">Turso</span>
         </div>
         <form id="configForm" class="config-form">
           <div class="form-row">
@@ -133,14 +152,10 @@
               <input type="number" id="cfgThreshold" min="0" step="5" required />
             </label>
             <label>
-              Notificaciones del navegador
+              Avisos en celular / navegador
               <button type="button" class="btn btn-outline" id="notifyPermBtn">Activar avisos</button>
             </label>
           </div>
-          <label>
-            Webhook de Discord (opcional, envía aviso cuando el gel esté bajo)
-            <input type="url" id="cfgDiscord" placeholder="https://discord.com/api/webhooks/..." />
-          </label>
           <div class="form-footer">
             <span class="save-feedback" id="saveFeedback"></span>
             <button type="submit" class="btn btn-primary">Guardar configuración</button>
@@ -148,8 +163,8 @@
         </form>
 
         <div class="esp-box">
-          <h3>Endpoint para tu ESP32 (red local)</h3>
-          <p class="hint">Copia una de estas direcciones en tu código de Arduino para enviar cada activación:</p>
+          <h3>Endpoint para tu ESP32</h3>
+          <p class="hint">Dirección conectada en tu código de Arduino:</p>
           <ul id="localUrlsList" class="url-list"></ul>
         </div>
       </article>

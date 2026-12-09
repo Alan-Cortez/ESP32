@@ -2,6 +2,28 @@ const el = (id) => document.getElementById(id);
 
 let lastLowAlertNotified = false;
 let configLoadedOnce = false;
+let deferredInstallPrompt = null;
+
+// Registrar Service Worker para PWA instalable en celular
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('/sw.js').catch(() => {});
+  });
+}
+
+window.addEventListener('beforeinstallprompt', (e) => {
+  e.preventDefault();
+  deferredInstallPrompt = e;
+  el('installAppBtn').classList.remove('hidden');
+});
+
+el('installAppBtn').addEventListener('click', async () => {
+  if (!deferredInstallPrompt) return;
+  deferredInstallPrompt.prompt();
+  await deferredInstallPrompt.userChoice;
+  deferredInstallPrompt = null;
+  el('installAppBtn').classList.add('hidden');
+});
 
 function formatDateTime(isoText) {
   if (!isoText) return '—';
@@ -31,7 +53,7 @@ function maybeNotifyBrowser(status) {
     const msg = status.emptyGel
       ? 'El depósito de gel está vacío (0 ml). Recárgalo pronto.'
       : `Quedan ${status.currentMl} ml (${status.percentage}%). Es momento de recargar el gel.`;
-    new Notification('⚠️ Alerta: Dispensador de Gel', { body: msg });
+    new Notification('⚠️ Alerta PROTECTA: Gel bajo', { body: msg, icon: '/icons/icon-192.png' });
   } else if (!status.lowGel) {
     lastLowAlertNotified = false;
   }
@@ -86,9 +108,9 @@ function renderStatus(status) {
     el('lastEventSub').textContent = 'Esperando señal del ESP32';
   }
 
-  const discordBadge = el('discordStatusBadge');
-  discordBadge.textContent = status.discordConfigured ? 'Discord: Activo' : 'Discord: No configurado';
-  discordBadge.className = status.discordConfigured ? 'badge' : 'badge badge-neutral';
+  if (status.databaseMode) {
+    el('dbModeBadge').textContent = `BD: ${status.databaseMode}`;
+  }
 
   const urlList = el('localUrlsList');
   urlList.innerHTML = '';
@@ -225,10 +247,6 @@ el('configForm').addEventListener('submit', async (e) => {
     doseMl: Number(el('cfgDose').value),
     lowThresholdMl: Number(el('cfgThreshold').value),
   };
-  const discordInput = el('cfgDiscord').value.trim();
-  if (discordInput) {
-    payload.discordWebhookUrl = discordInput;
-  }
 
   const res = await fetch('/api/config', {
     method: 'POST',
