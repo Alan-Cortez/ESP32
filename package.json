@@ -10,6 +10,7 @@
     "node": ">=22.5.0"
   },
   "dependencies": {
-    "@libsql/client": "^0.18.0"
+    "@libsql/client": "^0.18.0",
+    "web-push": "^4.0.0"
   }
 }

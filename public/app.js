@@ -46,14 +46,33 @@ function setConnectionState(online) {
   text.textContent = online ? 'Conectado' : 'Sin conexión';
 }
 
+async function showLocalNotification(title, body) {
+  if (!('Notification' in window) || Notification.permission !== 'granted') return;
+  if ('serviceWorker' in navigator) {
+    const reg = await navigator.serviceWorker.getRegistration();
+    if (reg && reg.showNotification) {
+      await reg.showNotification(title, {
+        body,
+        icon: '/icons/icon-192.png',
+        badge: '/icons/icon-192.png',
+        tag: 'protecta-low-gel',
+        renotify: true,
+      });
+      return;
+    }
+  }
+  new Notification(title, { body, icon: '/icons/icon-192.png' });
+}
+
 function maybeNotifyBrowser(status) {
   if (!('Notification' in window) || Notification.permission !== 'granted') return;
   if (status.lowGel && !lastLowAlertNotified) {
     lastLowAlertNotified = true;
+    const title = status.emptyGel ? '🚨 PROTECTA: Depósito vacío' : '⚠️ PROTECTA: Gel por acabarse';
     const msg = status.emptyGel
       ? 'El depósito de gel está vacío (0 ml). Recárgalo pronto.'
       : `Quedan ${status.currentMl} ml (${status.percentage}%). Es momento de recargar el gel.`;
-    new Notification('⚠️ Alerta PROTECTA: Gel bajo', { body: msg, icon: '/icons/icon-192.png' });
+    showLocalNotification(title, msg);
   } else if (!status.lowGel) {
     lastLowAlertNotified = false;
   }
@@ -231,13 +250,65 @@ el('simulateBtn').addEventListener('click', triggerSimulate);
 el('refillBtn').addEventListener('click', triggerRefill);
 el('bannerRefillBtn').addEventListener('click', triggerRefill);
 
+function urlBase64ToUint8Array(base64String) {
+  const padding = '='.repeat((4 - (base64String.length % 4)) % 4);
+  const base64 = (base64String + padding).replace(/-/g, '+').replace(/_/g, '/');
+  const rawData = window.atob(base64);
+  const outputArray = new Uint8Array(rawData.length);
+  for (let i = 0; i < rawData.length; ++i) {
+    outputArray[i] = rawData.charCodeAt(i);
+  }
+  return outputArray;
+}
+
 el('notifyPermBtn').addEventListener('click', async () => {
   if (!('Notification' in window)) {
     alert('Este navegador no soporta notificaciones.');
     return;
   }
-  const perm = await Notification.requestPermission();
-  el('notifyPermBtn').textContent = perm === 'granted' ? 'Avisos activos ✓' : 'Permiso denegado';
+  const btn = el('notifyPermBtn');
+  btn.disabled = true;
+  btn.textContent = 'Activando...';
+
+  try {
+    const perm = await Notification.requestPermission();
+    if (perm !== 'granted') {
+      btn.textContent = 'Permiso denegado';
+      return;
+    }
+
+    if ('serviceWorker' in navigator && 'PushManager' in window) {
+      const reg = await navigator.serviceWorker.ready;
+      const keyRes = await fetch('/api/push-key');
+      const { publicKey } = await keyRes.json();
+
+      if (publicKey) {
+        let sub = await reg.pushManager.getSubscription();
+        if (!sub) {
+          sub = await reg.pushManager.subscribe({
+            userVisibleOnly: true,
+            applicationServerKey: urlBase64ToUint8Array(publicKey),
+          });
+        }
+        await fetch('/api/push-subscribe', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(sub),
+        });
+        await fetch('/api/push-test', { method: 'POST' });
+        btn.textContent = 'Avisos push activos ✓';
+        return;
+      }
+    }
+
+    await showLocalNotification('🔔 PROTECTA: Avisos activos', 'Recibirás alertas cuando el gel esté por acabarse.');
+    btn.textContent = 'Avisos activos ✓';
+  } catch (err) {
+    console.error(err);
+    btn.textContent = 'Reintentar avisos';
+  } finally {
+    btn.disabled = false;
+  }
 });
 
 el('configForm').addEventListener('submit', async (e) => {
